@@ -1,9 +1,10 @@
 <html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UNHOUSE CAMP STORE - Cloud Real-Time System</title>
+  <title>GAS UNHOUSE STORE - Cloud Real-Time System</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js"></script>
@@ -32,28 +33,153 @@
     }
     .print-header { display: none; }
     .print-signatures { display: none; }
+
+    /* ===== Modern animated login (Code-By-Gaurav inspired) ===== */
+    #loginModal {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 45%, #0f172a 100%);
+      backdrop-filter: blur(0);
+    }
+    #loginModal::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(59,130,246,0.25), transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(14,165,233,0.2), transparent 40%);
+      pointer-events: none;
+    }
+    #loginModal .login-card {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      background: rgba(255,255,255,0.97);
+      border-radius: 20px;
+      padding: 2.25rem 2rem 1.75rem;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.5);
+      animation: loginPop 0.45s cubic-bezier(.2,.8,.2,1);
+    }
+    @keyframes loginPop {
+      from { opacity: 0; transform: translateY(18px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    #loginModal .login-brand {
+      width: 72px; height: 72px;
+      margin: 0 auto 0.75rem;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 25px rgba(37,99,235,0.45);
+      color: #fff;
+      font-size: 1.75rem;
+    }
+    #loginModal h2 {
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+    }
+    #loginModal .login-sub {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-top: 0.25rem;
+      margin-bottom: 1.5rem;
+    }
+    #loginModal .input-box {
+      position: relative;
+      margin-bottom: 1rem;
+    }
+    #loginModal .input-box input {
+      width: 100%;
+      height: 48px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 0 2.75rem 0 1rem;
+      font-size: 0.9rem;
+      color: #0f172a;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s, background .2s;
+    }
+    #loginModal .input-box input:focus {
+      border-color: #2563eb;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+    }
+    #loginModal .input-box i {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.2rem;
+      color: #94a3b8;
+      pointer-events: none;
+      transition: color .2s;
+    }
+    #loginModal .input-box input:focus + i,
+    #loginModal .input-box input:not(:placeholder-shown) + i {
+      color: #2563eb;
+    }
+    #loginModal .input-box label {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      margin-bottom: 0.35rem;
+    }
+    #loginModal .btn-login {
+      width: 100%;
+      height: 48px;
+      margin-top: 0.5rem;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(37,99,235,0.35);
+      transition: transform .15s, box-shadow .15s, filter .15s;
+    }
+    #loginModal .btn-login:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(37,99,235,0.4);
+    }
+    #loginModal .btn-login:active { transform: translateY(0); }
+    #loginModal #loginError {
+      margin-top: 0.75rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 8px;
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+    }
   </style>
 <style>*,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,monospace;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-size:100%;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]{display:none}.fixed{position:fixed}.sticky{position:sticky}.inset-0{inset:0px}.top-0{top:0px}.z-40{z-index:40}.z-50{z-index:50}.col-span-2{grid-column:span 2/span 2}.mx-auto{margin-left:auto;margin-right:auto}.my-4{margin-top:1rem;margin-bottom:1rem}.mb-1{margin-bottom:.25rem}.mb-2{margin-bottom:.5rem}.ml-1{margin-left:.25rem}.ml-2{margin-left:.5rem}.ml-auto{margin-left:auto}.mr-1{margin-right:.25rem}.mr-2{margin-right:.5rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.max-h-40{max-height:10rem}.max-h-48{max-height:12rem}.max-h-\[90vh\]{max-height:90vh}.max-h-\[92vh\]{max-height:92vh}.min-h-screen{min-height:100vh}.w-8{width:2rem}.w-full{width:100%}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-7xl{max-width:80rem}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.flex-grow{flex-grow:1}.border-collapse{border-collapse:collapse}.cursor-pointer{cursor:pointer}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.space-y-2>:not([hidden])~:not([hidden]){margin-top:.5rem}.space-y-3>:not([hidden])~:not([hidden]){margin-top:.75rem}.space-y-4>:not([hidden])~:not([hidden]){margin-top:1rem}.space-y-6>:not([hidden])~:not([hidden]){margin-top:1.5rem}.divide-y>:not([hidden])~:not([hidden]){border-top-width:1px}.divide-slate-200>:not([hidden])~:not([hidden]){border-color:#e2e8f0}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.whitespace-nowrap{white-space:nowrap}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-200{border-color:#fde68a}.border-amber-300{border-color:#fcd34d}.border-blue-100{border-color:#dbeafe}.border-blue-200{border-color:#bfdbfe}.border-slate-200{border-color:#e2e8f0}.border-slate-300{border-color:#cbd5e1}.border-slate-700{border-color:#334155}.bg-slate-100{background-color:#f1f5f9}.bg-amber-100{background-color:#fef3c7}.bg-amber-50{background-color:#fffbeb}.bg-blue-50{background-color:#eff6ff}.bg-blue-600{background-color:#2563eb}.bg-brand-50{background-color:#eff6ff}.bg-brand-600{background-color:#2563eb}.bg-brand-700{background-color:#1d4ed8}.bg-emerald-100{background-color:#d1fae5}.bg-emerald-50{background-color:#ecfdf5}.bg-emerald-600{background-color:#059669}.bg-purple-600{background-color:#9333ea}.bg-rose-100{background-color:#ffe4e6}.bg-rose-50{background-color:#fff1f2}.bg-rose-600{background-color:#e11d48}.bg-rose-700{background-color:#be123c}.bg-slate-50{background-color:#f8fafc}.bg-slate-800{background-color:#1e293b}.bg-slate-900{background-color:#0f172a}.bg-slate-900\/60{background-color:rgba(15,23,42,.6)}.bg-slate-900\/70{background-color:rgba(15,23,42,.7)}.bg-slate-900\/80{background-color:rgba(15,23,42,.8)}.bg-slate-900\/90{background-color:rgba(15,23,42,.9)}.bg-white{background-color:#fff}.bg-sky-600{background-color:#0284c7}.p-1{padding:.25rem}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-6{padding:1.5rem}.p-8{padding:2rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-3{padding-bottom:.75rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-sans{font-family:ui-sans-serif,system-ui,sans-serif}.font-mono{font-family:ui-monospace,monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.tracking-tight{letter-spacing:-.025em}.tracking-wide{letter-spacing:.025em}.tracking-wider{letter-spacing:.05em}.text-slate-800{color:#1e293b}.text-amber-400{color:#fbbf24}.text-amber-500{color:#f59e0b}.text-amber-600{color:#d97706}.text-amber-700{color:#b45309}.text-amber-900{color:#78350f}.text-blue-400{color:#60a5fa}.text-blue-600{color:#2563eb}.text-blue-800{color:#1e40af}.text-brand-500{color:#3b82f6}.text-brand-600{color:#2563eb}.text-brand-700{color:#1d4ed8}.text-emerald-400{color:#34d399}.text-emerald-500{color:#10b981}.text-emerald-600{color:#059669}.text-emerald-700{color:#047857}.text-emerald-800{color:#065f46}.text-purple-400{color:#c084fc}.text-purple-600{color:#9333ea}.text-rose-500{color:#f43f5e}.text-rose-600{color:#e11d48}.text-rose-700{color:#be123c}.text-sky-400{color:#38bdf8}.text-slate-200{color:#e2e8f0}.text-slate-300{color:#cbd5e1}.text-slate-400{color:#94a3b8}.text-slate-500{color:#64748b}.text-slate-600{color:#475569}.text-slate-700{color:#334155}.text-white{color:#fff}.opacity-0{opacity:0}.shadow-2xl{box-shadow:0 25px 50px -12px rgb(0 0 0/.25)}.shadow-lg{box-shadow:0 10px 15px -3px rgb(0 0 0/.1),0 4px 6px -4px rgb(0 0 0/.1)}.shadow-md{box-shadow:0 4px 6px -1px rgb(0 0 0/.1),0 2px 4px -2px rgb(0 0 0/.1)}.shadow-sm{box-shadow:0 1px 2px 0 rgb(0 0 0/.05)}.shadow-xl{box-shadow:0 20px 25px -5px rgb(0 0 0/.1),0 8px 10px -6px rgb(0 0 0/.1)}.backdrop-blur-sm{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:150ms}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:150ms}.hover\:bg-amber-200:hover{background-color:#fde68a}.hover\:bg-blue-700:hover{background-color:#1d4ed8}.hover\:bg-brand-100:hover{background-color:#dbeafe}.hover\:bg-brand-700:hover{background-color:#1d4ed8}.hover\:bg-emerald-200:hover{background-color:#a7f3d0}.hover\:bg-emerald-700:hover{background-color:#047857}.hover\:bg-purple-700:hover{background-color:#7e22ce}.hover\:bg-rose-200:hover{background-color:#fecdd3}.hover\:bg-rose-700:hover{background-color:#be123c}.hover\:bg-rose-800:hover{background-color:#9f1239}.hover\:bg-sky-700:hover{background-color:#0369a1}.hover\:bg-slate-200:hover{background-color:#e2e8f0}.hover\:bg-slate-50:hover{background-color:#f8fafc}.hover\:bg-slate-700:hover{background-color:#334155}.hover\:text-rose-400:hover{color:#fb7185}.hover\:text-white:hover{color:#fff}.hover\:border-slate-300:hover{border-color:#cbd5e1}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-1:focus{box-shadow:0 0 0 1px #93c5fd}.focus\:ring-2:focus{box-shadow:0 0 0 2px #3b82f6}.focus\:ring-amber-500:focus{box-shadow:0 0 0 2px #f59e0b}.focus\:ring-brand-300:focus{box-shadow:0 0 0 2px #93c5fd}.focus\:ring-brand-500:focus{box-shadow:0 0 0 2px #3b82f6}.focus\:bg-white:focus{background-color:#fff}@media (min-width:640px){.sm\:col-span-2{grid-column:span 2/span 2}.sm\:w-auto{width:auto}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:flex-row{flex-direction:row}}@media (min-width:768px){.md\:w-64{width:16rem}.md\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.md\:flex-row{flex-direction:row}}</style></head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
 
-  <div id="loginModal" class="fixed inset-0 bg-slate-900/90 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
-      <div class="text-center">
-        <div class="inline-block bg-brand-600 text-white p-3.5 rounded-2xl mb-2 shadow-md"><i class="fa-solid fa-lock text-2xl"></i></div>
-        <h2 class="text-xl font-bold text-slate-800">UNHOUSE CAMP STORE</h2>
-        <p class="text-xs text-slate-500 mt-1">Inventory Management</p>
-      </div>
-      <form id="loginForm" class="space-y-3">
-        <div>
-          <label for="loginUser" class="block text-xs font-semibold uppercase mb-1 text-slate-600">Username</label>
-          <input id="loginUser" required autocomplete="username" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="Enter username">
+    <div id="loginModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="login-card">
+      <div class="login-brand"><i class="bx bx-store-alt"></i></div>
+      <h2>GAS GENERAL STORE</h2>
+      <p class="login-sub">UNHOUSE Depot · Secure Sign In</p>
+      <form id="loginForm">
+        <div class="input-box">
+          <label for="loginUser">Username</label>
+          <input id="loginUser" type="text" required autocomplete="username" placeholder="Enter username">
+          <i class="bx bx-user"></i>
         </div>
-        <div>
-          <label for="loginPass" class="block text-xs font-semibold uppercase mb-1 text-slate-600">Password</label>
-          <input id="loginPass" type="password" required autocomplete="current-password" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="Enter password">
+        <div class="input-box">
+          <label for="loginPass">Password</label>
+          <input id="loginPass" type="password" required autocomplete="current-password" placeholder="Enter password">
+          <i class="bx bx-lock-alt"></i>
         </div>
         <div id="loginError" class="hidden text-xs text-rose-600 font-semibold text-center">Invalid credentials or disabled account.</div>
-        <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-2.5 rounded-lg text-sm shadow-md transition">Sign In</button>
+        <button type="submit" class="btn-login">Sign In</button>
       </form>
     </div>
   </div>
@@ -63,8 +189,8 @@
       <div class="flex items-center gap-3">
         <div class="bg-brand-600 p-2.5 rounded-xl shadow-md"><i class="fa-solid fa-boxes-stacked text-xl"></i></div>
         <div>
-          <h1 class="text-xl font-bold tracking-tight">UNHOUSE CAMP STORE <span id="locationBadge" class="text-xs bg-brand-700 px-2.5 py-0.5 rounded-full ml-2">Unhouse</span></h1>
-          <p class="text-xs text-slate-400">Cloud Inventory System</p>
+          <h1 class="text-xl font-bold tracking-tight">GAS GENERAL STORE MANAGER <span id="locationBadge" class="text-xs bg-brand-700 px-2.5 py-0.5 rounded-full ml-2">UNHOUSE</span></h1>
+          <p class="text-xs text-slate-400">UNHOUSE Depot Cloud System</p>
         </div>
       </div>
       <div class="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto">
@@ -100,7 +226,7 @@
   <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
     <div class="print-header">
       <div class="flex justify-between items-center">
-        <div><h2 class="text-xl font-bold uppercase tracking-wide">UNHOUSE CAMP STORE - DAILY INVENTORY REPORT</h2><p class="text-sm font-semibold mt-1">Store: Unhouse</p></div>
+        <div><h2 class="text-xl font-bold uppercase tracking-wide">GAS GENERAL STORE - DAILY INVENTORY REPORT</h2><p class="text-sm font-semibold mt-1">Store: UNHOUSE</p></div>
         <div class="text-right"><p class="text-sm font-semibold">Report Date: <span id="printDateValue">--</span></p><p class="text-xs text-slate-600">Generated by: <span id="printUserName">--</span></p></div>
       </div>
     </div>
@@ -331,15 +457,16 @@
 "use strict";
 
 /* ============================================================
-   UNHOUSE CAMP — SINGLE-DEPOT
+   SINGLE-DEPOT: TONGPING ONLY
    ============================================================ */
 const SUPABASE_URL = "https://foghwbhfziqiamsjjmes.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_kSKtqPZH-ap-9mjHD8lqfQ_LNRcP9Jw";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZvZ2h3YmhmemlxaWFtc2pqbWVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMjMwNzksImV4cCI6MjExMTY5OTA3OX0.eAPCInuUrdicntR5nJqaG0I2LNMyARXqLddU_sz9NGQ";
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-const DEPOT = "Unhouse";
+const DEPOT = "UNHOUSE";
 
-let currentUser = null;
+let try { teardownRealtime(); } catch (_) {}
+  currentUser = null;
 let reqCart = [];
 let currentActiveCategory = "All";
 let saveStatusTimer = null;
@@ -349,14 +476,15 @@ let isSyncing = false;
 let syncPromise = null;
 
 const FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
-const CACHE_KEY_PREFIX = "unhouse_inv_";
-const QUEUE_KEY = "unhouse_sync_queue";
+const CACHE_KEY_PREFIX = "gas_inv_";
+const QUEUE_KEY = "gas_sync_queue";
 
 const $ = id => document.getElementById(id);
 const isAdmin = () => !!currentUser && (currentUser.role === "Admin" || currentUser.username === "admin");
 const isManager = () => !!currentUser && (currentUser.role === "Manager" || isAdmin());
 const canApprove = () => isAdmin() || (!!currentUser && currentUser.role === "Manager");
 const canEditInventory = () => isAdmin();
+/* Storekeepers (and Admins) may edit only Added / Issues. */
 const canEditStockFields = () => !!currentUser && (currentUser.role === "Storekeeper" || isAdmin());
 const canManageUsers = () => isAdmin();
 
@@ -375,6 +503,7 @@ function numericItemSort(a, b) {
   return a.item_code.localeCompare(b.item_code);
 }
 
+/* ---------- MODAL HELPERS ---------- */
 function showModal(id) {
   const m = $(id); if (!m) return;
   m.style.display = "";
@@ -388,6 +517,7 @@ function hideModal(id) {
   m.style.display = "";
 }
 
+/* ---------- CONNECTION ---------- */
 function updateConnectionBadge() {
   const badge = $("connectionBadge"); if (!badge) return;
   if (!isOnline) {
@@ -423,6 +553,7 @@ async function checkConnectivity() {
   }
 }
 
+/* ---------- SYNC QUEUE ---------- */
 async function getSyncQueue() { try { const q = await idbKeyval.get(QUEUE_KEY); return Array.isArray(q) ? q : []; } catch { return []; } }
 async function setSyncQueue(q) { await idbKeyval.set(QUEUE_KEY, q); }
 function makeDedupeKey(m) {
@@ -492,7 +623,6 @@ async function processSyncQueue() {
   })();
   return syncPromise;
 }
-
 function setupOfflineListeners() {
   window.addEventListener("online", () => { isOnline = true; updateConnectionBadge(); checkConnectivity().then(ok => { if (ok) processSyncQueue(); }); });
   window.addEventListener("offline", () => { isOnline = false; updateConnectionBadge(); });
@@ -509,6 +639,7 @@ window.addEventListener("DOMContentLoaded", () => {
   setupOfflineListeners();
 });
 
+/* ---------- BIND EVENTS ---------- */
 function bindEvents() {
   const on = (id, evt, fn) => {
     const el = $(id); if (!el) return;
@@ -534,7 +665,8 @@ function bindEvents() {
     });
     tableBodyEl.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && e.target && e.target.matches && e.target.matches("input[data-field]")) {
-        e.preventDefault(); e.target.blur();
+        e.preventDefault();
+        e.target.blur();
       }
     });
     tableBodyEl.addEventListener("click", (e) => {
@@ -557,7 +689,8 @@ function bindEvents() {
   on("restoreInput", "change", handleInventoryRestore);
 
   on("newItemBtn", "click", () => {
-    try { openNewItemModal(); } catch (e) { console.error(e); alert("New Item failed: " + e.message); }
+    try { openNewItemModal(); }
+    catch (e) { console.error("New Item click failed:", e); alert("New Item failed: " + e.message); }
   });
   on("healTodayBtn", "click", healTodayInventory);
   on("carryForwardBtn", "click", manualCarryForward);
@@ -618,6 +751,7 @@ function bindEvents() {
   on("cancelEditUserBtn", "click", closeEditUserModal);
 }
 
+/* ---------- LOGIN ---------- */
 async function handleLogin(e) {
   e.preventDefault();
   const username = ($("loginUser").value || "").trim();
@@ -635,11 +769,7 @@ async function handleLogin(e) {
     }
   } catch (err) { console.warn(err); }
 
-  if (!row) {
-    errorEl.textContent = "Invalid credentials or disabled account.";
-    errorEl.classList.remove("hidden");
-    return;
-  }
+  if (!row) { errorEl.textContent = "Invalid credentials or disabled account."; errorEl.classList.remove("hidden"); return; }
 
   currentUser = { id: row.id, username: row.username, name: row.name || row.username, role: row.role, location: DEPOT };
   hideModal("loginModal");
@@ -653,7 +783,8 @@ async function handleLogin(e) {
     if ("disabled" in el) el.disabled = !on;
   };
 
-  console.log("[UNHOUSE] Logged in as:", currentUser.username, "| role:", currentUser.role, "| isAdmin:", admin);
+  console.log("[GAS] Logged in as:", currentUser.username, "| role:", currentUser.role, "| isAdmin:", admin);
+  console.log("[GAS] Depot:", DEPOT, "| Project:", SUPABASE_URL);
 
   show("newItemBtn", admin);
   show("healTodayBtn", admin);
@@ -669,6 +800,56 @@ async function handleLogin(e) {
 
   try { await loadCloudData(); } catch (e) { console.warn(e); }
 }
+
+/* ============================================================
+   LOAD INVENTORY — with VISIBLE auto-carry failures
+   ============================================================ */
+
+/* ---------- REALTIME INSTANT SYNC (Web + Android) ---------- */
+let inventoryChannel = null;
+
+function teardownRealtime() {
+  if (inventoryChannel) {
+    try { db.removeChannel(inventoryChannel); } catch (_) {}
+    inventoryChannel = null;
+  }
+}
+
+function setupRealtimeSync() {
+  if (!currentUser || !db) return;
+  teardownRealtime();
+
+  inventoryChannel = db
+    .channel("inv-sync-" + DEPOT)
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "inventory_entries",
+        filter: "location=eq." + DEPOT
+      },
+      payload => {
+        // Only refresh the day the user is viewing when that day was touched
+        const row = payload.new || payload.old || {};
+        const touchedDate = row.entry_date;
+        if (!touchedDate || touchedDate === dateKey()) {
+          // Soft refresh – keep UI responsive
+          loadCloudData().then(() => {
+            showSaveStatus("Synced live");
+          }).catch(() => {});
+        }
+      }
+    )
+    .subscribe(status => {
+      if (status === "SUBSCRIBED") {
+        console.log("Realtime: subscribed inventory_entries");
+      } else if (status === "CHANNEL_ERROR") {
+        console.warn("Realtime channel error – will rely on manual refresh");
+      }
+    });
+}
+
 
 async function loadCloudData() {
   if (!currentUser) return;
@@ -686,10 +867,18 @@ async function loadCloudData() {
         if (result.ok > 0) {
           showSaveStatus(`Carried forward ${result.ok} item(s)` + (result.failed.length ? ` (${result.failed.length} failed)` : ""));
         } else if (result.failed.length > 0) {
-          console.error("[CARRY] failed:", result.firstError);
+          // VISIBLE failure — this used to be silent
+          alert(
+            `⚠️ Auto carry-forward failed for ${result.failed.length} item(s).\n\n` +
+            `First error:\n${result.firstError || "unknown"}\n\n` +
+            `Try the manual "Carry Forward" button, or run this in Supabase SQL Editor:\n\n` +
+            `SELECT public.carry_forward_day('${currentUser.username}', '${DEPOT}', DATE '${date}');`
+          );
+          showSaveStatus("Carry-forward failed — see alert");
         } else {
           showSaveStatus("No previous-day data to carry forward");
         }
+
         const ref = await db.from('inventory_entries').select('*').eq('location', DEPOT).eq('entry_date', date);
         dailyEntries = ref.data || [];
       }
@@ -709,6 +898,7 @@ async function loadCloudData() {
       isOnline = false; updateConnectionBadge();
       const cached = await loadCachedInventory(DEPOT, date);
       currentItems = (cached || []).sort(numericItemSort);
+      if (err && err.message) alert("Load issue: " + err.message);
     }
   } else {
     const cached = await loadCachedInventory(DEPOT, date);
@@ -716,27 +906,40 @@ async function loadCloudData() {
     showSaveStatus(cached ? "Loaded from offline cache" : "No offline data for this date");
   }
   renderTable(); updateKPIs();
+  try { setupRealtimeSync(); } catch (_) {}
 }
 
+/* ============================================================
+   CARRY FORWARD — prefers atomic RPC, falls back to per-item
+   ============================================================ */
 async function carryForwardFromPreviousDay(targetDate, onlyMissingCodes = null) {
+  // If no explicit "only these codes" filter is passed, use the atomic RPC.
+  // The RPC is faster (single SQL loop) and deterministic — it either
+  // copies all items or fails as one unit.
   if (!onlyMissingCodes || onlyMissingCodes.length === 0) {
     try {
       const { data, error } = await db.rpc('carry_forward_day', {
-        p_username: currentUser.username, p_location: DEPOT, p_to_date: targetDate
+        p_username: currentUser.username,
+        p_location: DEPOT,
+        p_to_date: targetDate
       });
       if (error) throw error;
-      console.log(`[CARRY] carry_forward_day → ${data} row(s) for ${targetDate}`);
+      console.log(`[GAS] carry_forward_day → ${data} row(s) inserted for ${targetDate}`);
       return { ok: Number(data) || 0, failed: [], firstError: null };
     } catch (err) {
-      console.warn("[CARRY] RPC failed, falling back:", err.message || err);
+      const msg = (err && (err.message || err.details || String(err))) || "unknown error";
+      console.warn("[GAS] carry_forward_day RPC failed, falling back to per-item upserts:", msg);
+      // Fall through to per-item loop below
     }
   }
 
+  // Per-item fallback (also used when onlyMissingCodes is provided)
   const prevDate = new Date(targetDate + "T12:00:00");
   prevDate.setDate(prevDate.getDate() - 1);
   const prevDateStr = localDateString(prevDate);
 
-  let { data: prevData, error } = await db.from('inventory_entries').select('*').eq('location', DEPOT).eq('entry_date', prevDateStr);
+  let { data: prevData, error } = await db.from('inventory_entries').select('*')
+    .eq('location', DEPOT).eq('entry_date', prevDateStr);
   if (error) throw error;
   if (!prevData || prevData.length === 0) return { ok: 0, failed: [], firstError: null };
 
@@ -749,6 +952,7 @@ async function carryForwardFromPreviousDay(targetDate, onlyMissingCodes = null) 
   showSaveStatus(`Carrying forward 0/${prevData.length}…`, true);
   let ok = 0; const failed = []; let firstError = null;
   const BATCH = 10;
+
   for (let i = 0; i < prevData.length; i += BATCH) {
     const batch = prevData.slice(i, i + BATCH);
     await Promise.all(batch.map(async (p) => {
@@ -769,9 +973,11 @@ async function carryForwardFromPreviousDay(targetDate, onlyMissingCodes = null) 
     }));
     showSaveStatus(`Carrying forward ${ok}/${prevData.length}…`);
   }
+
   return { ok, failed, firstError };
 }
 
+/* ---------- MANUAL CARRY FORWARD ---------- */
 async function manualCarryForward() {
   if (!currentUser || !isOnline) { alert("You must be online and logged in."); return; }
   if (!isAdmin() && !isManager()) { alert("Only Managers / Admins can run Carry Forward."); return; }
@@ -784,13 +990,13 @@ async function manualCarryForward() {
     const { data: todayData } = await db.from('inventory_entries').select('item_code').eq('location', DEPOT).eq('entry_date', date);
     const todaySet = new Set((todayData || []).map(r => r.item_code));
     const missing = (prevData || []).map(r => r.item_code).filter(c => !todaySet.has(c));
-    if (missing.length === 0) { alert(`Nothing to carry forward.`); showSaveStatus("Nothing to carry"); return; }
+    if (missing.length === 0) { alert(`Nothing to carry forward.\n• ${prev} has no rows, OR\n• every item on ${date} already exists.`); showSaveStatus("Nothing to carry"); return; }
     const result = await carryForwardFromPreviousDay(date, missing);
     await loadCloudData();
     let msg = `Carry Forward complete.\n\nAdded: ${result.ok}\nFailed: ${result.failed.length}`;
-    if (result.failed.length) msg += `\nCodes: ${result.failed.slice(0, 10).join(", ")}`;
+    if (result.failed.length) { msg += `\nCodes: ${result.failed.slice(0, 10).join(", ")}`; if (result.firstError) msg += `\n\nFirst error:\n${result.firstError}`; }
     alert(msg);
-  } catch (err) { alert("Carry Forward failed: " + (err.message || err)); }
+  } catch (err) { console.error(err); alert("Carry Forward failed: " + (err.message || err)); }
 }
 
 async function healTodayInventory() {
@@ -812,6 +1018,7 @@ async function healTodayInventory() {
   } catch (err) { alert("Heal failed: " + (err.message || err)); }
 }
 
+/* ---------- TABLE RENDER (Storekeeper can only edit Added / Issues) ---------- */
 function renderTable() {
   const tbody = $("tableBody"); tbody.replaceChildren();
   const search = ($("searchInput")?.value || "").toLowerCase();
@@ -838,11 +1045,14 @@ function renderTable() {
 
     const cell = (field, value, opts = {}) => {
       const editable = opts.editable !== undefined ? opts.editable : admin;
-      if (!editable) return `<td class="p-3 ${opts.align || 'text-center'} ${opts.extraClass || ''}">${value}</td>`;
+      if (!editable) {
+        return `<td class="p-3 ${opts.align || 'text-center'} ${opts.extraClass || ''}">${value}</td>`;
+      }
       const type = opts.type || "number";
       const step = opts.step != null ? opts.step : (type === "number" ? "any" : undefined);
       return `<td class="p-1 ${opts.align || 'text-center'}">
-        <input type="${type}" data-field="${field}" data-code="${item.item_code}" value="${value}" ${step ? `step="${step}"` : ""} min="0"
+        <input type="${type}" data-field="${field}" data-code="${item.item_code}" value="${value}"
+          ${step ? `step="${step}"` : ""} min="0"
           class="w-full max-w-[90px] mx-auto text-center border border-transparent hover:border-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-300 rounded px-1 py-1 text-xs bg-transparent focus:bg-white ${opts.extraClass || ''}">
       </td>`;
     };
@@ -871,6 +1081,7 @@ function renderTable() {
   });
 }
 
+/* ---------- INLINE EDIT (permission gate per field) ---------- */
 async function onInlineFieldBlur(e) {
   const inp = e.target;
   if (!inp || !inp.dataset || !inp.dataset.field) return;
@@ -878,6 +1089,7 @@ async function onInlineFieldBlur(e) {
 
   const field = inp.dataset.field;
   const code  = inp.dataset.code;
+
   const admin = isAdmin();
   const stockEditor = canEditStockFields();
   const allowed = admin || (stockEditor && (field === "added" || field === "issues"));
@@ -922,9 +1134,16 @@ async function onInlineFieldBlur(e) {
 
   const payload = {
     p_username: currentUser.username, p_location: DEPOT, p_entry_date: dateKey(),
-    p_item_code: item.item_code, p_description: item.description, p_category: item.category, p_unit: item.unit,
-    p_opening: Number(item.opening) || 0, p_added: Number(item.added) || 0, p_issues: Number(item.issues) || 0,
-    p_cost: Number(item.cost) || 0, p_price: Number(item.price) || 0, p_comments: item.comments || "",
+    p_item_code: item.item_code,
+    p_description: item.description,
+    p_category: item.category,
+    p_unit: item.unit,
+    p_opening: Number(item.opening) || 0,
+    p_added: Number(item.added) || 0,
+    p_issues: Number(item.issues) || 0,
+    p_cost: Number(item.cost) || 0,
+    p_price: Number(item.price) || 0,
+    p_comments: item.comments || "",
     p_min_stock: Number(item.min_stock ?? 5)
   };
 
@@ -976,19 +1195,24 @@ function updateKPIs() {
   $("statLowStock").textContent = ls;
 }
 
+/* ---------- EDIT ITEM MODAL (Storekeeper: only Added / Issues editable) ---------- */
 function openEditItemModal(id) {
   const item = currentItems.find(i => i.id === id);
   if (!item) { alert("Item not found. Refresh the page."); return; }
 
   const admin = isAdmin();
   const stockEditor = canEditStockFields();
+
   $("modalTitle").textContent = admin ? `Edit: ${item.description}` : `Log Stock: ${item.description}`;
 
   $("itemId").value = item.item_code;
   $("originalItemCode").value = item.item_code;
   $("itemId").readOnly = !admin;
-  $("itemId").className = admin ? "w-full bg-white border border-brand-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-800" : "w-full bg-slate-100 border rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-600";
+  $("itemId").className = admin
+    ? "w-full bg-white border border-brand-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-800"
+    : "w-full bg-slate-100 border rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-600";
   $("itemIdHint").classList.toggle("hidden", !admin);
+  if (admin) $("itemIdHint").textContent = "Changing the ID renames the item everywhere.";
 
   $("itemDescription").value = item.description;
   $("itemCategory").value = item.category;
@@ -996,9 +1220,15 @@ function openEditItemModal(id) {
   $("itemDescription").readOnly = !admin;
   $("itemCategory").disabled = !admin;
   $("itemSpec").readOnly = !admin;
-  $("itemDescription").className = admin ? "w-full border rounded-lg px-3 py-2 text-xs" : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
-  $("itemCategory").className = admin ? "w-full border rounded-lg px-3 py-2 text-xs" : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
-  $("itemSpec").className = admin ? "w-full border rounded-lg px-3 py-2 text-xs" : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
+  $("itemDescription").className = admin
+    ? "w-full border rounded-lg px-3 py-2 text-xs"
+    : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
+  $("itemCategory").className = admin
+    ? "w-full border rounded-lg px-3 py-2 text-xs"
+    : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
+  $("itemSpec").className = admin
+    ? "w-full border rounded-lg px-3 py-2 text-xs"
+    : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
 
   $("itemOpening").value = item.opening;
   $("itemAdded").value = item.added;
@@ -1006,24 +1236,40 @@ function openEditItemModal(id) {
   $("itemOpening").readOnly = !admin;
   $("itemAdded").readOnly = !stockEditor;
   $("itemIssues").readOnly = !stockEditor;
-  $("itemOpening").className = admin ? "w-full border rounded-lg px-3 py-2 text-xs" : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
-  $("itemAdded").className = stockEditor ? "w-full border rounded-lg px-3 py-2 text-xs" : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
-  $("itemIssues").className = stockEditor ? "w-full border rounded-lg px-3 py-2 text-xs" : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
+  $("itemOpening").className = admin
+    ? "w-full border rounded-lg px-3 py-2 text-xs"
+    : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
+  $("itemAdded").className = stockEditor
+    ? "w-full border rounded-lg px-3 py-2 text-xs"
+    : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
+  $("itemIssues").className = stockEditor
+    ? "w-full border rounded-lg px-3 py-2 text-xs"
+    : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
 
   $("itemCost").value = item.cost;
   $("itemPrice").value = item.price;
   $("itemCost").readOnly = !admin;
   $("itemPrice").readOnly = !admin;
-  $("itemCost").className = admin ? "w-full border rounded-lg px-3 py-2 text-xs" : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
-  $("itemPrice").className = admin ? "w-full border rounded-lg px-3 py-2 text-xs" : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
-  if ($("itemMinStock")) { $("itemMinStock").value = (item.min_stock != null ? item.min_stock : 5); $("itemMinStock").readOnly = !admin; }
+  $("itemCost").className = admin
+    ? "w-full border rounded-lg px-3 py-2 text-xs"
+    : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
+  $("itemPrice").className = admin
+    ? "w-full border rounded-lg px-3 py-2 text-xs"
+    : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
+  if ($("itemMinStock")) {
+    $("itemMinStock").value = (item.min_stock != null ? item.min_stock : 5);
+    $("itemMinStock").readOnly = !admin;
+  }
   if ($("minStockWrapper")) $("minStockWrapper").classList.toggle("hidden", !admin);
 
   $("itemComments").value = item.comments || "";
   $("itemComments").readOnly = !admin;
-  $("itemComments").className = admin ? "w-full border rounded-lg px-3 py-2 text-xs" : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
+  $("itemComments").className = admin
+    ? "w-full border rounded-lg px-3 py-2 text-xs"
+    : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
 
-  if (admin) $("deleteItemBtn").classList.remove("hidden"); else $("deleteItemBtn").classList.add("hidden");
+  if (admin) $("deleteItemBtn").classList.remove("hidden");
+  else $("deleteItemBtn").classList.add("hidden");
 
   showModal("itemModal");
 }
@@ -1034,6 +1280,7 @@ function localNextItemCode() {
   return String(max + 1).padStart(3, "0");
 }
 
+/* ---------- NEW ITEM (Admin only) ---------- */
 function openNewItemModal() {
   if (!currentUser) { alert("Please log in first."); return; }
   if (!canEditInventory()) { alert("Only Administrators can add new items."); return; }
@@ -1058,6 +1305,7 @@ function openNewItemModal() {
   $("minStockWrapper")?.classList.remove("hidden");
   $("deleteItemBtn")?.classList.add("hidden");
 
+  // Reset read-only state — this is a fresh form
   $("itemDescription").readOnly = false;
   $("itemCategory").disabled = false;
   $("itemSpec").readOnly = false;
@@ -1083,6 +1331,7 @@ window.openEditItemModal = openEditItemModal;
 window.openNewItemModal = openNewItemModal;
 function closeItemModal() { hideModal("itemModal"); }
 
+/* ---------- SAVE ITEM (server-side permission enforced) ---------- */
 async function saveItem(e) {
   e.preventDefault();
   const admin = isAdmin();
@@ -1100,7 +1349,8 @@ async function saveItem(e) {
   }
 
   let opening, added, issues, cost, price, minStockVal;
-  let description, category, unit, comments;
+  let description, category, unit;
+  let comments;
 
   if (admin) {
     opening      = Number($("itemOpening").value) || 0;
@@ -1131,10 +1381,21 @@ async function saveItem(e) {
     return;
   }
 
+  const globalFields = {
+    p_item_code: itemCode,
+    p_description: description,
+    p_category: category,
+    p_unit: unit
+  };
+
   const basePayload = {
-    p_username: currentUser.username, p_entry_date: dateKey(),
-    p_item_code: itemCode, p_description: description, p_category: category, p_unit: unit,
-    p_cost: cost, p_price: price, p_comments: comments, p_min_stock: minStockVal
+    p_username: currentUser.username,
+    p_entry_date: dateKey(),
+    ...globalFields,
+    p_cost: cost,
+    p_price: price,
+    p_comments: comments,
+    p_min_stock: minStockVal
   };
 
   if (!isOnline) {
@@ -1142,8 +1403,10 @@ async function saveItem(e) {
     if (existingIdx < 0) { alert("Cannot create new items offline."); return; }
     currentItems[existingIdx] = {
       ...currentItems[existingIdx],
-      item_code: itemCode, description, category, unit,
-      opening, added, issues, cost, price, comments, min_stock: minStockVal
+      item_code: itemCode,
+      description, category, unit,
+      opening, added, issues, cost, price,
+      comments, min_stock: minStockVal
     };
     currentItems.sort(numericItemSort);
     await cacheInventory(DEPOT, dateKey(), currentItems);
@@ -1156,16 +1419,24 @@ async function saveItem(e) {
   try {
     if (codeChanged && admin) {
       showSaveStatus("Changing Item ID…", true);
-      const { error: renameErr } = await db.rpc("change_item_code", { p_username: currentUser.username, p_old_code: originalCode, p_new_code: itemCode });
+      const { error: renameErr } = await db.rpc("change_item_code", {
+        p_username: currentUser.username, p_old_code: originalCode, p_new_code: itemCode
+      });
       if (renameErr) throw renameErr;
     }
-    const { error } = await db.rpc('secure_upsert_inventory', { ...basePayload, p_location: DEPOT, p_opening: opening, p_added: added, p_issues: issues });
+    const { error } = await db.rpc('secure_upsert_inventory', {
+      ...basePayload, p_location: DEPOT,
+      p_opening: opening, p_added: added, p_issues: issues
+    });
     if (error) throw error;
 
     const existingIdx = currentItems.findIndex(i => i.item_code === itemCode || (originalCode && i.item_code === originalCode));
     const localItem = {
       id: existingIdx >= 0 ? currentItems[existingIdx].id : Date.now(),
-      item_code: itemCode, description, category, unit, opening, added, issues, cost, price, comments, min_stock: minStockVal
+      item_code: itemCode,
+      description, category, unit,
+      opening, added, issues, cost, price,
+      comments, min_stock: minStockVal
     };
     if (existingIdx >= 0) {
       if (originalCode && originalCode !== itemCode) {
@@ -1238,6 +1509,7 @@ function updateDayLabel() {
   $("dayLabel").textContent = new Date(v + "T12:00:00").toLocaleDateString("en-US", { weekday:"long", year:"numeric", month:"short", day:"numeric" });
 }
 
+/* ---------- LOW STOCK ---------- */
 async function openReorderModal() {
   const { data } = await db.rpc('get_low_stock_report', { p_location: DEPOT, p_threshold: 5 });
   const container = $("reorderItemsList"); container.replaceChildren();
@@ -1255,6 +1527,7 @@ async function openReorderModal() {
 }
 function closeReorderModal() { hideModal("reorderModal"); }
 
+/* ---------- REQUISITIONS ---------- */
 async function openRequestModal() {
   if ($("reqQty")) $("reqQty").value = "1";
   if ($("reqMemo")) $("reqMemo").value = "";
@@ -1329,7 +1602,7 @@ function printRequisitionPdf(lines, statusLabel, byUser) {
   let rows = "";
   lines.forEach((l, i) => { rows += "<tr><td>"+(i+1)+"</td><td>"+(l.item_code||"")+"</td><td>"+(l.description||"")+"</td><td>"+(l.quantity_requested||"")+"</td><td>"+(l.unit||"")+"</td><td>"+(l.memo_reference||"")+"</td></tr>"; });
   const html = "<!DOCTYPE html><html><head><title>Requisition</title><style>body{font-family:sans-serif;padding:24px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #94a3b8;padding:6px;text-align:left}th{background:#e2e8f0}</style></head><body>" +
-    "<h1>UNHOUSE CAMP – Store Requisition</h1><p>Status: <b>"+statusLabel+"</b> | By: "+byUser+" | "+new Date().toLocaleString()+"</p>" +
+    "<h1>GAS TONGPING – Store Requisition</h1><p>Status: <b>"+statusLabel+"</b> | By: "+byUser+" | "+new Date().toLocaleString()+"</p>" +
     "<table><thead><tr><th>#</th><th>Code</th><th>Description</th><th>Qty</th><th>Unit</th><th>Memo</th></tr></thead><tbody>"+rows+"</tbody></table>" +
     "<p style='margin-top:40px;font-size:11px'>Requested _____________ Manager approval _____________ Date ________</p>" +
     "<scr"+"ipt>window.onload=function(){window.print();}</scr"+"ipt></body></html>";
@@ -1410,6 +1683,7 @@ async function loadPOList() {
   container.querySelectorAll("[data-act]").forEach(btn => { btn.onclick = async () => { await approveRequest(btn.dataset.id, btn.dataset.act==="approve"?"Approved":"Rejected"); }; });
 }
 
+/* ---------- AUDIT ---------- */
 function openAuditModal() {
   if (!canApprove()) return;
   $("auditStart").value = localDateString(); $("auditEnd").value = localDateString();
@@ -1443,6 +1717,7 @@ async function generateAuditReport() {
   container.appendChild(table);
 }
 
+/* ---------- USERS ---------- */
 async function openUserManager() {
   if (!canManageUsers()) return;
   await loadAccountsListModal();
@@ -1556,6 +1831,7 @@ async function saveUserEdits(e) {
   alert("User updated");
 }
 
+/* ---------- EXPORTS / IMPORTS ---------- */
 function exportCSV() {
   if (!currentItems.length) { alert("No data"); return; }
   let csv = "ID,Description,Category,Unit,Opening,Added,Issues,Closing,Cost,Price,Revenue,Comments\n";
@@ -1567,7 +1843,7 @@ function exportCSV() {
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = `inventory_Unhouse_${dateKey()}.csv`; a.click();
+  a.href = url; a.download = `inventory_UNHOUSE_${dateKey()}.csv`; a.click();
   window.URL.revokeObjectURL(url);
 }
 function downloadMasterTemplate() {
@@ -1579,7 +1855,7 @@ function downloadMasterTemplate() {
   ]);
   ws["!cols"] = [{wch:12},{wch:28},{wch:18},{wch:10},{wch:12},{wch:12},{wch:14}];
   XLSX.utils.book_append_sheet(wb, ws, "Master Catalog");
-  XLSX.writeFile(wb, `UNHOUSE_Template_${localDateString()}.xlsx`);
+  XLSX.writeFile(wb, `GAS_Template_${localDateString()}.xlsx`);
 }
 async function handleExcelUpload(e) {
   if (!isManager()) return;
@@ -1639,7 +1915,7 @@ async function downloadInventoryBackup() {
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws["!cols"] = [{wch:10},{wch:28},{wch:16},{wch:8},{wch:10},{wch:8},{wch:8},{wch:10},{wch:10},{wch:24},{wch:12}];
     XLSX.utils.book_append_sheet(wb, ws, "Inventory Backup");
-    XLSX.writeFile(wb, `UNHOUSE_Backup_${dateKey()}.xlsx`);
+    XLSX.writeFile(wb, `GAS_Backup_${dateKey()}.xlsx`);
   } catch (e) { alert("Backup failed: " + (e.message || e)); }
 }
 async function handleInventoryRestore(e) {
@@ -1723,7 +1999,7 @@ async function exportRequisitionsExcel() {
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws["!cols"] = [{wch:12},{wch:10},{wch:28},{wch:8},{wch:30},{wch:10},{wch:14},{wch:22}];
     XLSX.utils.book_append_sheet(wb, ws, "Requisitions");
-    XLSX.writeFile(wb, `Requisitions_Unhouse_${localDateString()}.xlsx`);
+    XLSX.writeFile(wb, `Requisitions_UNHOUSE_${localDateString()}.xlsx`);
   } catch (e) { alert("Export failed: " + (e.message || e)); }
 }
 function exportRequisitionsPdf() {
@@ -1731,7 +2007,7 @@ function exportRequisitionsPdf() {
   if (!list || !list.innerText.trim()) { alert("No requisitions loaded"); return; }
   const w = window.open("", "_blank");
   if (!w) { alert("Allow pop-ups"); return; }
-  w.document.write(`<!DOCTYPE html><html><head><title>Requisitions</title><style>body{font-family:sans-serif;padding:24px;color:#0f172a}h1{font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #94a3b8;padding:6px}th{background:#e2e8f0}</style></head><body><h1>UNHOUSE – Requisitions</h1><div>Depot: <b>${DEPOT}</b> | ${new Date().toLocaleString()} | ${currentUser ? currentUser.name : ""}</div><table><thead><tr><th>Item</th><th>Qty</th><th>Memo</th><th>Status</th><th>By</th></tr></thead><tbody>`);
+  w.document.write(`<!DOCTYPE html><html><head><title>Requisitions</title><style>body{font-family:sans-serif;padding:24px;color:#0f172a}h1{font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #94a3b8;padding:6px}th{background:#e2e8f0}</style></head><body><h1>GAS – Requisitions</h1><div>Depot: <b>${DEPOT}</b> | ${new Date().toLocaleString()} | ${currentUser ? currentUser.name : ""}</div><table><thead><tr><th>Item</th><th>Qty</th><th>Memo</th><th>Status</th><th>By</th></tr></thead><tbody>`);
   const cards = list.querySelectorAll(":scope > div");
   if (cards.length) cards.forEach(c => w.document.write(`<tr><td colspan="5">${c.innerText.replace(/\n/g, " | ")}</td></tr>`));
   else w.document.write(`<tr><td colspan="5">${list.innerText}</td></tr>`);
