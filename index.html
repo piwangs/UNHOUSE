@@ -761,13 +761,29 @@ async function handleLogin(e) {
 
   let row = null;
   try {
-    const { data, error } = await db.from("store_users")
-      .select("id, username, name, role, location, disabled, password")
-      .ilike("username", username).limit(10);
-    if (!error && data) {
-      row = data.find(x => String(x.username).toLowerCase() === username.toLowerCase() && String(x.password) === password && x.disabled !== true) || null;
-    }
-  } catch (err) { console.warn(err); }
+    // Prefer SECURITY DEFINER RPC (store_users is blocked by RLS for direct select)
+    const { data, error } = await db.rpc("verify_store_user", {
+      input_username: username,
+      input_password: password
+    });
+    if (error) throw error;
+    if (Array.isArray(data) && data.length) row = data[0];
+    else if (data && data.username) row = data;
+  } catch (err) {
+    console.warn("verify_store_user failed, trying table fallback", err);
+    try {
+      const { data, error } = await db.from("store_users")
+        .select("id, username, name, role, location, disabled, password")
+        .ilike("username", username).limit(10);
+      if (!error && data) {
+        row = data.find(x =>
+          String(x.username).toLowerCase() === username.toLowerCase() &&
+          String(x.password) === password &&
+          x.disabled !== true
+        ) || null;
+      }
+    } catch (e2) { console.warn(e2); }
+  }
 
   if (!row) { errorEl.textContent = "Invalid credentials or disabled account."; errorEl.classList.remove("hidden"); return; }
 
