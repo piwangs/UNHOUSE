@@ -465,8 +465,7 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const DEPOT = "UNHOUSE";
 
-let try { teardownRealtime(); } catch (_) {}
-  currentUser = null;
+let currentUser = null;
 let reqCart = [];
 let currentActiveCategory = "All";
 let saveStatusTimer = null;
@@ -650,7 +649,7 @@ function bindEvents() {
   };
 
   on("loginForm", "submit", handleLogin);
-  on("logoutBtn", "click", () => location.reload());
+  on("logoutBtn", "click", () => { try { teardownRealtime(); } catch (_) {} location.reload(); });
 
   const tableBodyEl = $("tableBody");
   if (tableBodyEl && !tableBodyEl.dataset.inlineBound) {
@@ -785,7 +784,12 @@ async function handleLogin(e) {
     } catch (e2) { console.warn(e2); }
   }
 
-  if (!row) { errorEl.textContent = "Invalid credentials or disabled account."; errorEl.classList.remove("hidden"); return; }
+  if (!row) {
+    console.warn("[GAS] Login failed for user:", username);
+    errorEl.textContent = "Invalid credentials or disabled account. Use admin / admin2026";
+    errorEl.classList.remove("hidden");
+    return;
+  }
 
   currentUser = { id: row.id, username: row.username, name: row.name || row.username, role: row.role, location: DEPOT };
   hideModal("loginModal");
