@@ -12,7 +12,7 @@
     tailwind.config = {
       theme: { extend: { colors: {
         brand: {50:'#eff6ff',100:'#dbeafe',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',900:'#1e3a8a'}
-      }}}
+      }}}}
     };
   </script>
   <style>
@@ -457,7 +457,7 @@
 "use strict";
 
 /* ============================================================
-   SINGLE-DEPOT: TONGPING ONLY
+   SINGLE-DEPOT: UNHOUSE ONLY
    ============================================================ */
 const SUPABASE_URL = "https://foghwbhfziqiamsjjmes.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZvZ2h3YmhmemlxaWFtc2pqbWVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMjMwNzksImV4cCI6MjExMTY5OTA3OX0.eAPCInuUrdicntR5nJqaG0I2LNMyARXqLddU_sz9NGQ";
@@ -483,7 +483,7 @@ const isAdmin = () => !!currentUser && (currentUser.role === "Admin" || currentU
 const isManager = () => !!currentUser && (currentUser.role === "Manager" || isAdmin());
 const canApprove = () => isAdmin() || (!!currentUser && currentUser.role === "Manager");
 const canEditInventory = () => isAdmin();
-/* Storekeepers (and Admins) may edit only Added / Issues. */
+/* Storekeepers (and Admins) may edit only Added / Issues / Comments. */
 const canEditStockFields = () => !!currentUser && (currentUser.role === "Storekeeper" || isAdmin());
 const canManageUsers = () => isAdmin();
 
@@ -1038,7 +1038,7 @@ async function healTodayInventory() {
   } catch (err) { alert("Heal failed: " + (err.message || err)); }
 }
 
-/* ---------- TABLE RENDER (Storekeeper can only edit Added / Issues) ---------- */
+/* ---------- TABLE RENDER (Storekeeper can only edit Added / Issues / Comments) ---------- */
 function renderTable() {
   const tbody = $("tableBody"); tbody.replaceChildren();
   const search = ($("searchInput")?.value || "").toLowerCase();
@@ -1070,9 +1070,10 @@ function renderTable() {
       }
       const type = opts.type || "number";
       const step = opts.step != null ? opts.step : (type === "number" ? "any" : undefined);
+      const minAttr = type === "number" ? 'min="0"' : '';
       return `<td class="p-1 ${opts.align || 'text-center'}">
         <input type="${type}" data-field="${field}" data-code="${item.item_code}" value="${value}"
-          ${step ? `step="${step}"` : ""} min="0"
+          ${step ? `step="${step}"` : ""} ${minAttr}
           class="w-full max-w-[90px] mx-auto text-center border border-transparent hover:border-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-300 rounded px-1 py-1 text-xs bg-transparent focus:bg-white ${opts.extraClass || ''}">
       </td>`;
     };
@@ -1091,7 +1092,12 @@ function renderTable() {
       ${cell("cost", Number(item.cost).toFixed(2), { editable: admin, align: "text-right", step: "0.01" })}
       ${cell("price", Number(item.price).toFixed(2), { editable: admin, align: "text-right", step: "0.01" })}
       <td class="p-3 text-right font-mono text-emerald-600">$${rev.toFixed(2)}</td>
-      <td class="p-3 text-slate-500">${item.comments || '--'}</td>
+      ${cell("comments", item.comments || "", {
+        editable: stockEditor,
+        type: "text",
+        align: "text-left",
+        extraClass: "text-slate-600 max-w-[160px]"
+      })}
       <td class="p-3 text-center">
         <button type="button" data-edit-id="${item.id}" class="edit-item-btn bg-amber-100 hover:bg-amber-200 text-amber-800 px-2.5 py-1 rounded text-[10px] font-bold">
           <i class="fa-solid fa-pen mr-1"></i>${admin ? 'Edit' : 'Log Stock'}
@@ -1112,13 +1118,13 @@ async function onInlineFieldBlur(e) {
 
   const admin = isAdmin();
   const stockEditor = canEditStockFields();
-  const allowed = admin || (stockEditor && (field === "added" || field === "issues"));
+  const allowed = admin || (stockEditor && (field === "added" || field === "issues" || field === "comments"));
 
   const item = currentItems.find(i => i.item_code === code);
   if (!item) return;
 
   if (!allowed) {
-    inp.value = item[field] ?? 0;
+    inp.value = item[field] ?? (field === "comments" ? "" : 0);
     showSaveStatus("Only Admin can change this field");
     return;
   }
@@ -1127,8 +1133,11 @@ async function onInlineFieldBlur(e) {
   if (["opening","added","issues","cost","price","min_stock"].includes(field)) {
     value = Number(value);
     if (isNaN(value) || value < 0) { inp.value = item[field] ?? 0; return; }
+  } else if (field === "comments") {
+    value = String(value).slice(0, 300);
   }
-  if (Number(item[field]) === Number(value)) return;
+  if (Number(item[field]) === Number(value) && field !== "comments") return;
+  if (field === "comments" && String(item[field] || "") === String(value)) return;
 
   const oldVal = item[field];
   item[field] = value;
@@ -1215,7 +1224,7 @@ function updateKPIs() {
   $("statLowStock").textContent = ls;
 }
 
-/* ---------- EDIT ITEM MODAL (Storekeeper: only Added / Issues editable) ---------- */
+/* ---------- EDIT ITEM MODAL (Storekeeper: only Added / Issues / Comments editable) ---------- */
 function openEditItemModal(id) {
   const item = currentItems.find(i => i.id === id);
   if (!item) { alert("Item not found. Refresh the page."); return; }
@@ -1283,8 +1292,8 @@ function openEditItemModal(id) {
   if ($("minStockWrapper")) $("minStockWrapper").classList.toggle("hidden", !admin);
 
   $("itemComments").value = item.comments || "";
-  $("itemComments").readOnly = !admin;
-  $("itemComments").className = admin
+  $("itemComments").readOnly = !stockEditor;
+  $("itemComments").className = stockEditor
     ? "w-full border rounded-lg px-3 py-2 text-xs"
     : "w-full border rounded-lg px-3 py-2 text-xs bg-slate-100 text-slate-600";
 
@@ -1395,7 +1404,7 @@ async function saveItem(e) {
     description = existing.description;
     category    = existing.category;
     unit        = existing.unit;
-    comments    = existing.comments || "";
+    comments    = $("itemComments").value.trim();
   } else {
     alert("You do not have permission to change stock.");
     return;
@@ -1622,7 +1631,7 @@ function printRequisitionPdf(lines, statusLabel, byUser) {
   let rows = "";
   lines.forEach((l, i) => { rows += "<tr><td>"+(i+1)+"</td><td>"+(l.item_code||"")+"</td><td>"+(l.description||"")+"</td><td>"+(l.quantity_requested||"")+"</td><td>"+(l.unit||"")+"</td><td>"+(l.memo_reference||"")+"</td></tr>"; });
   const html = "<!DOCTYPE html><html><head><title>Requisition</title><style>body{font-family:sans-serif;padding:24px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #94a3b8;padding:6px;text-align:left}th{background:#e2e8f0}</style></head><body>" +
-    "<h1>GAS TONGPING – Store Requisition</h1><p>Status: <b>"+statusLabel+"</b> | By: "+byUser+" | "+new Date().toLocaleString()+"</p>" +
+    "<h1>GAS UNHOUSE – Store Requisition</h1><p>Status: <b>"+statusLabel+"</b> | By: "+byUser+" | "+new Date().toLocaleString()+"</p>" +
     "<table><thead><tr><th>#</th><th>Code</th><th>Description</th><th>Qty</th><th>Unit</th><th>Memo</th></tr></thead><tbody>"+rows+"</tbody></table>" +
     "<p style='margin-top:40px;font-size:11px'>Requested _____________ Manager approval _____________ Date ________</p>" +
     "<scr"+"ipt>window.onload=function(){window.print();}</scr"+"ipt></body></html>";
@@ -1668,401 +1677,4 @@ async function submitPO() {
   if (!supplier || !items) { alert("Supplier and items required"); return; }
   const payload = {
     request_date: dateKey(), location: DEPOT, item_code: "LPO", quantity_requested: cost||1,
-    memo_reference: "LPO | Supplier: "+supplier+" | "+items+(purpose?" | Purpose: "+purpose:""),
-    status: "Pending", created_by: currentUser.username
-  };
-  if (!isOnline) { await enqueueMutation({ type:"request", payload }); alert("PO queued offline"); }
-  else {
-    const { error } = await db.from("store_requests").insert([payload]);
-    if (error) { alert(error.message); return; }
-    alert("PO submitted");
-  }
-  if ($("poSupplier")) $("poSupplier").value = "";
-  if ($("poItems")) $("poItems").value = "";
-  if ($("poPurpose")) $("poPurpose").value = "";
-  if ($("poCost")) $("poCost").value = "0";
-  await loadPOList();
-}
-async function loadPOList() {
-  const container = $("poList"); container.replaceChildren();
-  if (!isOnline) { container.innerHTML = '<div class="text-slate-400 text-center py-2">Online required</div>'; return; }
-  const { data } = await db.from("store_requests").select("*").eq("location", DEPOT).eq("item_code","LPO").order("created_at", { ascending: false }).limit(30);
-  if (!data||!data.length) { container.innerHTML = '<div class="text-slate-400 text-center py-2">No POs yet</div>'; return; }
-  data.forEach(r => {
-    const div = document.createElement("div");
-    div.className = "flex justify-between items-start bg-blue-50 p-2 rounded border border-blue-100 gap-2";
-    const statusCls = r.status==="Pending"?"bg-amber-100 text-amber-800":r.status==="Approved"?"bg-emerald-100 text-emerald-800":"bg-rose-100 text-rose-800";
-    let actions = "";
-    if (canApprove() && r.status==="Pending") {
-      actions = "<button class='text-[10px] font-bold text-emerald-700' data-act='approve' data-id='"+r.id+"'>Approve</button> "+
-        "<button class='text-[10px] font-bold text-rose-700' data-act='reject' data-id='"+r.id+"'>Reject</button>";
-    }
-    div.innerHTML = "<div class='flex-1 text-[11px]'>"+r.memo_reference+"<br><span class='text-slate-500'>By "+r.created_by+"</span></div><div class='text-right'>"+actions+"<div class='px-2 py-0.5 rounded font-bold text-[10px] inline-block "+statusCls+"'>"+r.status+"</div></div>";
-    container.appendChild(div);
-  });
-  container.querySelectorAll("[data-act]").forEach(btn => { btn.onclick = async () => { await approveRequest(btn.dataset.id, btn.dataset.act==="approve"?"Approved":"Rejected"); }; });
-}
-
-/* ---------- AUDIT ---------- */
-function openAuditModal() {
-  if (!canApprove()) return;
-  $("auditStart").value = localDateString(); $("auditEnd").value = localDateString();
-  $("auditResultContainer").innerHTML = `<p class="text-slate-500 text-center py-6">Select dates and click Generate.</p>`;
-  showModal("auditReportModal");
-}
-function closeAuditModal() { hideModal("auditReportModal"); }
-async function generateAuditReport() {
-  const start = $("auditStart").value; const end = $("auditEnd").value;
-  if (!start || !end) { alert("Select both dates"); return; }
-  const { data, error } = await db.from('inventory_entries').select('*').eq('location', DEPOT).gte('entry_date', start).lte('entry_date', end);
-  if (error || !data) { alert("Error fetching audit data"); return; }
-  const agg = {};
-  data.forEach(row => {
-    if (!agg[row.item_code]) agg[row.item_code] = { item_code: row.item_code, description: row.description, category: row.category, unit: row.unit, total_added: 0, total_issues: 0, total_revenue: 0 };
-    agg[row.item_code].total_added += Number(row.added) || 0;
-    agg[row.item_code].total_issues += Number(row.issues) || 0;
-    agg[row.item_code].total_revenue += (Number(row.issues) || 0) * (Number(row.price) || 0);
-  });
-  const container = $("auditResultContainer"); container.replaceChildren();
-  const table = document.createElement("table");
-  table.className = "w-full text-left border-collapse border";
-  table.innerHTML = `<thead><tr class="bg-slate-900 text-white text-[11px]"><th class="p-2 border">ID</th><th class="p-2 border">Description</th><th class="p-2 border">Category</th><th class="p-2 border text-center">Added</th><th class="p-2 border text-center">Issues</th><th class="p-2 border text-right">Revenue</th></tr></thead><tbody class="divide-y text-[11px]"></tbody>`;
-  const tbody = table.querySelector("tbody");
-  Object.values(agg).sort(numericItemSort).forEach(item => {
-    const tr = document.createElement("tr");
-    tr.className = "hover:bg-slate-50";
-    tr.innerHTML = `<td class="p-2 border font-mono">${item.item_code}</td><td class="p-2 border font-bold">${item.description}</td><td class="p-2 border">${item.category}</td><td class="p-2 border text-center text-emerald-600">+${item.total_added} ${item.unit}</td><td class="p-2 border text-center text-amber-600">-${item.total_issues} ${item.unit}</td><td class="p-2 border text-right font-mono text-emerald-600">$${item.total_revenue.toFixed(2)}</td>`;
-    tbody.appendChild(tr);
-  });
-  container.appendChild(table);
-}
-
-/* ---------- USERS ---------- */
-async function openUserManager() {
-  if (!canManageUsers()) return;
-  await loadAccountsListModal();
-  showModal("userManagerModal");
-}
-function closeUserManager() { hideModal("userManagerModal"); }
-
-async function loadAccountsListModal() {
-  const container = $("accountList");
-  container.replaceChildren();
-  container.innerHTML = `<div class="text-slate-500 text-xs text-center py-2">Loading…</div>`;
-  let data = null, error = null;
-  const res = await db.rpc('list_store_users', { p_actor_username: currentUser.username });
-  data = res.data; error = res.error;
-  if (error) {
-    const fb = await db.from('store_users').select('id, username, name, role, location, disabled').order('username');
-    if (!fb.error) { data = fb.data; error = null; }
-  }
-  container.replaceChildren();
-  if (error) { container.innerHTML = `<div class="text-rose-600 text-xs p-2">Could not load accounts: ${error.message}</div>`; return; }
-  if (data) data.forEach(u => {
-    const div = document.createElement("div");
-    div.className = "flex justify-between items-center bg-slate-50 border p-2 rounded-lg text-xs gap-2";
-    const safeName = String(u.name || "").replace(/'/g, "");
-    const isDisabled = u.disabled === true;
-    div.innerHTML = "<div><b>" + u.username + "</b> (" + (u.name||"") + ") - <span class='text-brand-600'>" + u.role + "</span>" + (isDisabled ? " <span class='text-rose-600'>(Disabled)</span>" : "") + "</div>" +
-      "<div class='flex items-center gap-2 flex-wrap'>" +
-      "<button class='bg-purple-100 hover:bg-purple-200 text-purple-800 px-2 py-1 rounded font-bold text-[10px] btn-edit-user'>Edit</button>" +
-      "<button class='font-bold hover:underline text-[10px] btn-toggle-user " + (isDisabled ? "text-emerald-600" : "text-amber-700") + "'>" + (isDisabled ? "Enable" : "Disable") + "</button>" +
-      (u.username === "admin" ? "" : "<button class='text-rose-600 font-bold hover:underline text-[10px] btn-del-user'>Delete</button>") +
-      "</div>";
-    container.appendChild(div);
-    div.querySelector(".btn-edit-user").onclick = () => openEditUserModal(u.id, u.username, safeName, u.role);
-    div.querySelector(".btn-toggle-user").onclick = () => toggleUser(u.id, isDisabled);
-    const del = div.querySelector(".btn-del-user"); if (del) del.onclick = () => deleteUserAccount(u.id, u.username);
-  });
-}
-async function createAccount(e) {
-  e.preventDefault();
-  if (!canManageUsers()) return;
-  const username = $("newUsername").value.trim();
-  const name = $("newDisplayName").value.trim();
-  const password = $("newPassword").value.trim();
-  const role = $("newUserRole").value;
-  if (!username || !name) { alert("Username and name required"); return; }
-  if (password.length < 8) { alert("Password must be 8+ chars"); return; }
-  try {
-    const res = await db.rpc("create_store_user", {
-      p_actor_username: currentUser.username, p_username: username, p_name: name,
-      p_password: password, p_role: role, p_location: DEPOT
-    });
-    if (res.error) {
-      const res2 = await db.from("store_users").insert([{ username, name, password, role: role || "Storekeeper", location: DEPOT, disabled: false }]);
-      if (res2.error) throw res2.error;
-    }
-    $("newUsername").value = ""; $("newDisplayName").value = ""; $("newPassword").value = "";
-    await loadAccountsListModal();
-    alert("Account created");
-  } catch (err) { alert("Could not create account: " + (err.message || err)); }
-}
-async function toggleUser(id, currentStatus) {
-  if (!canManageUsers()) return;
-  const newDisabled = !currentStatus;
-  try {
-    const res = await db.rpc("toggle_store_user", { p_actor_username: currentUser.username, p_user_id: id, p_disabled: newDisabled });
-    if (res.error) {
-      const res2 = await db.from("store_users").update({ disabled: newDisabled }).eq("id", id);
-      if (res2.error) throw res2.error;
-    }
-    await loadAccountsListModal();
-  } catch (err) { alert("Could not update: " + (err.message || err)); }
-}
-async function deleteUserAccount(id, username) {
-  if (!canManageUsers()) return;
-  if (!confirm("Delete account \"" + username + "\"?")) return;
-  try {
-    const res = await db.rpc("delete_store_user", { p_actor_username: currentUser.username, p_user_id: id });
-    if (res.error) {
-      const res2 = await db.from("store_users").delete().eq("id", id);
-      if (res2.error) throw res2.error;
-    }
-    await loadAccountsListModal();
-  } catch (err) { alert("Could not delete: " + (err.message || err)); }
-}
-async function openEditUserModal(userId, username, fullName, role) {
-  if (!isManager()) return;
-  $("editUserId").value = userId;
-  $("editUsernameDisplay").value = username || "";
-  $("editUserFullName").value = fullName || "";
-  $("editUserRole").value = role || "Storekeeper";
-  $("editUserPassword").value = "";
-  showModal("editUserModal");
-}
-function closeEditUserModal() { hideModal("editUserModal"); }
-async function saveUserEdits(e) {
-  e.preventDefault();
-  if (!canManageUsers()) return;
-  const id = Number($("editUserId").value);
-  const name = $("editUserFullName").value.trim();
-  const role = $("editUserRole").value;
-  const newPassword = $("editUserPassword").value.trim();
-  if (newPassword && newPassword.length < 8) { alert("Password 8+ chars"); return; }
-  const passwordToSend = newPassword ? newPassword : "";
-  const { error } = await db.rpc('update_store_user', {
-    p_actor_username: currentUser.username, p_user_id: id,
-    p_name: name, p_role: role, p_location: DEPOT, p_new_password: passwordToSend
-  });
-  if (error) { alert("Error: " + error.message); return; }
-  closeEditUserModal();
-  await loadAccountsListModal();
-  alert("User updated");
-}
-
-/* ---------- EXPORTS / IMPORTS ---------- */
-function exportCSV() {
-  if (!currentItems.length) { alert("No data"); return; }
-  let csv = "ID,Description,Category,Unit,Opening,Added,Issues,Closing,Cost,Price,Revenue,Comments\n";
-  currentItems.forEach(i => {
-    const c = Number(i.opening) + Number(i.added) - Number(i.issues);
-    const r = Number(i.issues) * Number(i.price);
-    csv += `"${i.item_code}","${i.description}","${i.category}","${i.unit}",${i.opening},${i.added},${i.issues},${c},${i.cost},${i.price},${r.toFixed(2)},"${i.comments || ''}"\n`;
-  });
-  const blob = new Blob([csv], { type: 'text/csv' });
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = `inventory_UNHOUSE_${dateKey()}.csv`; a.click();
-  window.URL.revokeObjectURL(url);
-}
-function downloadMasterTemplate() {
-  if (!isManager()) return;
-  const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet([
-    ["Item Code","Description","Category","Unit","Cost Price","Sale Price","Opening Stock"],
-    ["","","Dry Food Items","Kg",0.00,0.00,0]
-  ]);
-  ws["!cols"] = [{wch:12},{wch:28},{wch:18},{wch:10},{wch:12},{wch:12},{wch:14}];
-  XLSX.utils.book_append_sheet(wb, ws, "Master Catalog");
-  XLSX.writeFile(wb, `GAS_Template_${localDateString()}.xlsx`);
-}
-async function handleExcelUpload(e) {
-  if (!isManager()) return;
-  const file = e.target.files[0]; if (!file) return;
-  e.target.value = "";
-  if (!isOnline) { alert("Upload requires internet"); return; }
-  try {
-    const data = await file.arrayBuffer();
-    const wb = XLSX.read(data, { type: "array" });
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
-    if (!rows.length) { alert("Empty file"); return; }
-    const normalised = rows.map(row => { const out = {}; Object.keys(row).forEach(k => { out[k.trim().toLowerCase()] = row[k]; }); return out; });
-    let ok = 0, err = 0; const errs = [];
-    for (let i = 0; i < normalised.length; i++) {
-      showProgress(i + 1, normalised.length, "Uploading");
-      const row = normalised[i];
-      try {
-        let itemCode = String(row["item code"] || row["itemcode"] || row["id"] || "").trim();
-        const description = String(row["description"] || "").trim();
-        const category = String(row["category"] || "Dry Food Items").trim();
-        const unit = String(row["unit"] || "Pc").trim();
-        const cost = Number(row["cost price"] || row["cost"] || 0) || 0;
-        const price = Number(row["sale price"] || row["price"] || 0) || 0;
-        const opening = Number(row["opening stock"] || row["opening"] || 0) || 0;
-        if (!description) { err++; errs.push("Row " + (i+1) + ": empty Description"); continue; }
-        if (!itemCode) {
-          const { data: nextCode, error } = await db.rpc("get_next_item_code");
-          if (error) throw error;
-          itemCode = nextCode || "001";
-        }
-        const { error } = await db.rpc("secure_upsert_inventory", {
-          p_username: currentUser.username, p_location: DEPOT, p_entry_date: dateKey(),
-          p_item_code: itemCode, p_description: description, p_category: category, p_unit: unit,
-          p_opening: opening, p_added: 0, p_issues: 0, p_cost: cost, p_price: price, p_comments: "Imported from Excel", p_min_stock: 5
-        });
-        if (error) throw error;
-        ok++;
-      } catch (e) { err++; errs.push("Row " + (i+1) + ": " + (e.message || e)); }
-    }
-    loadCloudData();
-    let msg = `✅ Upload finished.\n\nSuccess: ${ok} / ${normalised.length}`;
-    if (err) msg += `\nErrors: ${err}\n\n${errs.slice(0, 8).join("\n")}`;
-    alert(msg);
-  } catch (e) { alert("Failed: " + (e.message || e)); }
-}
-async function downloadInventoryBackup() {
-  if (!isManager()) return;
-  if (!isOnline) { alert("Backup requires internet"); return; }
-  try {
-    const { data, error } = await db.from("inventory_entries").select("*").eq("location", DEPOT).eq("entry_date", dateKey()).order("item_code");
-    if (error) throw error;
-    if (!data || !data.length) { alert("No data for " + dateKey()); return; }
-    const headers = ["Item Code","Description","Category","Unit","Opening","Added","Issues","Cost Price","Sale Price","Comments","Entry Date"];
-    const rows = [headers];
-    data.forEach(r => rows.push([r.item_code, r.description, r.category, r.unit, Number(r.opening) || 0, Number(r.added) || 0, Number(r.issues) || 0, Number(r.cost) || 0, Number(r.price) || 0, r.comments || "", r.entry_date]));
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws["!cols"] = [{wch:10},{wch:28},{wch:16},{wch:8},{wch:10},{wch:8},{wch:8},{wch:10},{wch:10},{wch:24},{wch:12}];
-    XLSX.utils.book_append_sheet(wb, ws, "Inventory Backup");
-    XLSX.writeFile(wb, `GAS_Backup_${dateKey()}.xlsx`);
-  } catch (e) { alert("Backup failed: " + (e.message || e)); }
-}
-async function handleInventoryRestore(e) {
-  if (!isManager()) return;
-  const file = e.target.files[0]; if (!file) return;
-  e.target.value = "";
-  if (!isOnline) { alert("Restore requires internet"); return; }
-  if (!confirm("Restore will overwrite stock quantities. Continue?")) return;
-  try {
-    const buffer = await file.arrayBuffer();
-    const wb = XLSX.read(buffer, { type: "array" });
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
-    if (!rows.length) { alert("Empty file"); return; }
-    const normalised = rows.map(row => { const out = {}; Object.keys(row).forEach(k => { out[k.trim().toLowerCase()] = row[k]; }); return out; });
-    let ok = 0, fail = 0; const errs = [];
-    for (const row of normalised) {
-      try {
-        const itemCode = String(row["item code"] || row["itemcode"] || row["id"] || "").trim();
-        const description = String(row["description"] || "").trim();
-        const category = String(row["category"] || "Dry Food Items").trim();
-        const unit = String(row["unit"] || "Pc").trim();
-        const opening = Number(row["opening"] || 0) || 0;
-        const added = Number(row["added"] || 0) || 0;
-        const issues = Number(row["issues"] || 0) || 0;
-        const cost = Number(row["cost price"] || row["cost"] || 0) || 0;
-        const price = Number(row["sale price"] || row["price"] || 0) || 0;
-        const comments = String(row["comments"] || "Restored").trim();
-        const entryDate = String(row["entry date"] || row["entry_date"] || dateKey()).trim().slice(0, 10);
-        if (!itemCode || !description) { fail++; continue; }
-        const { error } = await db.rpc("secure_upsert_inventory", {
-          p_username: currentUser.username, p_location: DEPOT, p_entry_date: entryDate,
-          p_item_code: itemCode, p_description: description, p_category: category, p_unit: unit,
-          p_opening: opening, p_added: added, p_issues: issues,
-          p_cost: cost, p_price: price, p_comments: comments, p_min_stock: 5
-        });
-        if (error) throw error; ok++;
-      } catch (e) { fail++; errs.push(e.message || String(e)); }
-    }
-    loadCloudData();
-    let msg = `Restore finished.\n\nRestored: ${ok}`;
-    if (fail) msg += `\nFailed: ${fail}\n\n${errs.slice(0, 5).join("\n")}`;
-    alert(msg);
-  } catch (e) { alert("Restore failed: " + (e.message || e)); }
-}
-async function resetAllStock() {
-  if (!canEditInventory()) return;
-  if (!isOnline) { alert("Reset requires internet"); return; }
-  if (!confirm("FINAL: Zero all quantities for " + dateKey() + "?")) return;
-  try {
-    currentItems = currentItems.map(i => ({ ...i, opening: 0, added: 0, issues: 0, comments: "" }));
-    renderTable(); updateKPIs();
-    const { data, error } = await db.from("inventory_entries").select("*").eq("entry_date", dateKey()).eq("location", DEPOT);
-    if (error) throw error;
-    if (!data || !data.length) { alert("No rows"); return; }
-    let ok = 0, fail = 0;
-    for (const row of data) {
-      try {
-        const { error: upErr } = await db.rpc("secure_upsert_inventory", {
-          p_username: currentUser.username, p_location: DEPOT, p_entry_date: dateKey(),
-          p_item_code: row.item_code, p_description: row.description, p_category: row.category, p_unit: row.unit,
-          p_opening: 0, p_added: 0, p_issues: 0, p_cost: row.cost, p_price: row.price, p_comments: "", p_min_stock: 5
-        });
-        if (upErr) throw upErr; ok++;
-      } catch { fail++; }
-    }
-    await loadCloudData();
-    alert("✅ Reset complete.\nRows: " + ok + (fail ? "\nFailed: " + fail : ""));
-  } catch (err) { alert("Reset failed: " + (err.message || err)); loadCloudData(); }
-}
-async function exportRequisitionsExcel() {
-  try {
-    const { data, error } = await db.from("store_requests").select("*").eq("location", DEPOT).order("created_at", { ascending: false }).limit(500);
-    if (error) throw error;
-    if (!data || !data.length) { alert("No requisitions"); return; }
-    const rows = [["Date","Item Code","Description","Qty","Memo","Status","By","Created At"]];
-    data.forEach(r => {
-      const item = currentItems.find(i => i.item_code === r.item_code);
-      rows.push([r.request_date, r.item_code, item ? item.description : "", r.quantity_requested, r.memo_reference, r.status, r.created_by, r.created_at]);
-    });
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws["!cols"] = [{wch:12},{wch:10},{wch:28},{wch:8},{wch:30},{wch:10},{wch:14},{wch:22}];
-    XLSX.utils.book_append_sheet(wb, ws, "Requisitions");
-    XLSX.writeFile(wb, `Requisitions_UNHOUSE_${localDateString()}.xlsx`);
-  } catch (e) { alert("Export failed: " + (e.message || e)); }
-}
-function exportRequisitionsPdf() {
-  const list = $("requestList");
-  if (!list || !list.innerText.trim()) { alert("No requisitions loaded"); return; }
-  const w = window.open("", "_blank");
-  if (!w) { alert("Allow pop-ups"); return; }
-  w.document.write(`<!DOCTYPE html><html><head><title>Requisitions</title><style>body{font-family:sans-serif;padding:24px;color:#0f172a}h1{font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #94a3b8;padding:6px}th{background:#e2e8f0}</style></head><body><h1>GAS – Requisitions</h1><div>Depot: <b>${DEPOT}</b> | ${new Date().toLocaleString()} | ${currentUser ? currentUser.name : ""}</div><table><thead><tr><th>Item</th><th>Qty</th><th>Memo</th><th>Status</th><th>By</th></tr></thead><tbody>`);
-  const cards = list.querySelectorAll(":scope > div");
-  if (cards.length) cards.forEach(c => w.document.write(`<tr><td colspan="5">${c.innerText.replace(/\n/g, " | ")}</td></tr>`));
-  else w.document.write(`<tr><td colspan="5">${list.innerText}</td></tr>`);
-  w.document.write(`</tbody></table><p style="margin-top:40px;font-size:11px">Storekeeper ____________ Manager ____________ Date ________</p><scr`+`ipt>window.onload=function(){window.print();}</scr`+`ipt></body></html>`);
-  w.document.close();
-}
-async function batchDeleteSelected() {
-  if (!canEditInventory()) return;
-  if (!isOnline) { alert("Batch delete requires internet"); return; }
-  const checked = [...document.querySelectorAll(".item-check:checked")];
-  if (!checked.length) { alert("Select items"); return; }
-  const codes = checked.map(cb => cb.dataset.code).filter(Boolean);
-  if (!confirm(`Delete ${codes.length} item(s)?`)) return;
-  let ok = 0, fail = 0;
-  try {
-    const { error } = await db.rpc("delete_master_items_batch", { p_username: currentUser.username, p_item_codes: codes });
-    if (error) throw error;
-    ok = codes.length;
-    currentItems = currentItems.filter(i => !codes.includes(i.item_code));
-    await cacheInventory(DEPOT, dateKey(), currentItems);
-    renderTable(); updateKPIs(); loadCloudData();
-    alert("✅ Deleted " + ok + " item(s)"); return;
-  } catch (err) { console.warn(err); }
-  for (const code of codes) {
-    try {
-      const { error } = await db.rpc("delete_master_item", { p_username: currentUser.username, p_item_code: code });
-      if (error) throw error; ok++;
-    } catch { fail++; }
-  }
-  currentItems = currentItems.filter(i => !codes.includes(i.item_code));
-  await cacheInventory(DEPOT, dateKey(), currentItems);
-  renderTable(); updateKPIs(); loadCloudData();
-  alert(`Deleted: ${ok}. Failed: ${fail}.`);
-}
-</script>
-
-
-</body></html>
+    memo_reference:
