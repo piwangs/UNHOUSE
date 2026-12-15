@@ -1677,4 +1677,149 @@ async function submitPO() {
   if (!supplier || !items) { alert("Supplier and items required"); return; }
   const payload = {
     request_date: dateKey(), location: DEPOT, item_code: "LPO", quantity_requested: cost||1,
-    memo_reference:
+    memo_reference: "Supplier: " + supplier + " | Purpose: " + purpose + " | Items: " + items,
+    status: "Pending", created_by: currentUser.username
+  };
+  const { error } = await db.from("store_requests").insert([payload]);
+  if (error) { alert("Error: " + error.message); return; }
+  $("poSupplier").value = ""; $("poCost").value = "0"; $("poItems").value = ""; $("poPurpose").value = "";
+  await loadPOList();
+  alert("PO submitted");
+}
+async function loadPOList() {
+  let data = [];
+  if (isOnline) {
+    try {
+      const res = await db.from("store_requests").select("*").eq("location", DEPOT).eq("item_code","LPO").order("created_at", { ascending: false }).limit(50);
+      data = res.data || [];
+    } catch { data = []; }
+  }
+  const container = $("poList"); if (!container) return;
+  container.replaceChildren();
+  if (!data.length) { container.innerHTML = '<div class="text-slate-400 text-center py-3">No POs yet</div>'; return; }
+  data.forEach(r => {
+    const div = document.createElement("div");
+    div.className = "bg-slate-50 p-2 rounded border text-xs";
+    div.innerHTML = "<b>PO #" + r.id + "</b> | $" + r.quantity_requested + "<br><span class='text-[10px] text-slate-500'>" + r.memo_reference + "</span>";
+    container.appendChild(div);
+  });
+}
+
+/* ---------- EXPORTS / PRINT ---------- */
+function exportCSV() {
+  const headers = ["ID","Description","Category","Unit","Opening","Added","Issues","Closing","Min","Cost","Price","Revenue","Comments"];
+  const rows = currentItems.map(i => {
+    const closing = Number(i.opening) + Number(i.added) - Number(i.issues);
+    const rev = Number(i.issues) * Number(i.price);
+    return [i.item_code, i.description, i.category, i.unit, i.opening, i.added, i.issues, closing, i.min_stock ?? 5, Number(i.cost).toFixed(2), Number(i.price).toFixed(2), rev.toFixed(2), i.comments || ""];
+  });
+  const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = `inventory_${DEPOT}_${dateKey()}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+}
+
+function exportRequisitionsExcel() { alert("Excel export – implement with SheetJS"); }
+function exportRequisitionsPdf() { printRequisitionPdf(reqCart, "SUBMITTED", currentUser ? currentUser.name : ""); }
+
+/* ---------- AUDIT REPORT ---------- */
+function openAuditModal() { showModal("auditReportModal"); }
+function closeAuditModal() { hideModal("auditReportModal"); }
+async function generateAuditReport() {
+  const start = $("auditStart").value, end = $("auditEnd").value;
+  if (!start || !end) { alert("Select start and end dates."); return; }
+  const container = $("auditResultContainer");
+  container.innerHTML = '<p class="text-center py-6">Loading…</p>';
+  try {
+    const { data, error } = await db.from("inventory_entries").select("*")
+      .eq("location", DEPOT).gte("entry_date", start).lte("entry_date", end)
+      .order("entry_date", { ascending: true });
+    if (error) throw error;
+    if (!data || !data.length) { container.innerHTML = '<p class="text-center py-6 text-slate-500">No data in range.</p>'; return; }
+    let html = '<table class="w-full text-xs border-collapse"><thead><tr class="bg-slate-100"><th class="border p-2">Date</th><th class="border p-2">Item</th><th class="border p-2">Opening</th><th class="border p-2">Added</th><th class="border p-2">Issues</th><th class="border p-2">Closing</th><th class="border p-2">Revenue</th></tr></thead><tbody>';
+    data.forEach(r => {
+      const closing = Number(r.opening) + Number(r.added) - Number(r.issues);
+      const rev = Number(r.issues) * Number(r.price);
+      html += `<tr><td class="border p-2">${r.entry_date}</td><td class="border p-2">${r.item_code} ${r.description}</td><td class="border p-2 text-center">${r.opening}</td><td class="border p-2 text-center">${r.added}</td><td class="border p-2 text-center">${r.issues}</td><td class="border p-2 text-center">${closing}</td><td class="border p-2 text-right">$${rev.toFixed(2)}</td></tr>`;
+    });
+    html += "</tbody></table>";
+    container.innerHTML = html;
+  } catch (err) { container.innerHTML = '<p class="text-center py-6 text-rose-600">Error: ' + (err.message || err) + '</p>'; }
+}
+
+/* ---------- USER MANAGEMENT ---------- */
+function openUserManager() { if (!canManageUsers()) return; loadAccounts(); showModal("userManagerModal"); }
+function closeUserManager() { hideModal("userManagerModal"); }
+async function loadAccounts() {
+  const container = $("accountList"); if (!container) return;
+  container.innerHTML = '<p class="text-slate-400">Loading…</p>';
+  const { data, error } = await db.from("store_users").select("id, username, name, role, disabled").order("username");
+  if (error) { container.innerHTML = '<p class="text-rose-600">Error: ' + error.message + '</p>'; return; }
+  container.replaceChildren();
+  (data || []).forEach(u => {
+    const div = document.createElement("div");
+    div.className = "flex justify-between items-center bg-slate-50 p-2 rounded border";
+    div.innerHTML = `<div><b>${u.username}</b> – ${u.name} <span class="text-xs text-slate-500">(${u.role})</span>${u.disabled ? ' <span class="text-rose-600 text-xs">DISABLED</span>' : ''}</div><button type="button" class="edit-user-btn bg-amber-100 hover:bg-amber-200 text-amber-800 px-2 py-1 rounded text-xs font-bold" data-user-id="${u.id}">Edit</button>`;
+    container.appendChild(div);
+  });
+  container.querySelectorAll(".edit-user-btn").forEach(btn => {
+    btn.onclick = () => {
+      const u = (data || []).find(x => x.id === Number(btn.dataset.userId));
+      if (u) openEditUserModal(u);
+    };
+  });
+}
+async function createAccount(e) {
+  e.preventDefault();
+  const username = $("newUsername").value.trim();
+  const name = $("newDisplayName").value.trim();
+  const password = $("newPassword").value;
+  const role = $("newUserRole").value;
+  const { error } = await db.from("store_users").insert([{ username, name, password, role, location: DEPOT, disabled: false }]);
+  if (error) { alert("Error: " + error.message); return; }
+  $("userForm").reset();
+  await loadAccounts();
+  alert("Account created.");
+}
+function openEditUserModal(u) {
+  $("editUserId").value = u.id;
+  $("editUsernameDisplay").value = u.username;
+  $("editUserFullName").value = u.name;
+  $("editUserRole").value = u.role;
+  $("editUserPassword").value = "";
+  showModal("editUserModal");
+}
+function closeEditUserModal() { hideModal("editUserModal"); }
+async function saveUserEdits(e) {
+  e.preventDefault();
+  const id = Number($("editUserId").value);
+  const updates = { name: $("editUserFullName").value.trim(), role: $("editUserRole").value };
+  const pwd = $("editUserPassword").value;
+  if (pwd) updates.password = pwd;
+  const { error } = await db.from("store_users").update(updates).eq("id", id);
+  if (error) { alert("Error: " + error.message); return; }
+  closeEditUserModal();
+  await loadAccounts();
+  alert("User updated.");
+}
+
+/* ---------- STUB FUNCTIONS (referenced but not implemented in original) ---------- */
+function handleExcelUpload() { alert("Excel upload – implement with SheetJS"); }
+function handleInventoryRestore() { alert("Restore – implement"); }
+function resetAllStock() { alert("Reset – implement"); }
+function batchDeleteSelected() { alert("Batch delete – implement"); }
+function downloadMasterTemplate() { alert("Template download – implement"); }
+function downloadInventoryBackup() { alert("Backup – implement"); }
+
+/* ---------- INITIALIZE ---------- */
+// Reconnect bindEvents for any late-added elements
+document.addEventListener("click", (e) => {
+  // Fallback for any missed bindings
+}, { passive: true });
+
+console.log("[GAS] Script loaded successfully. DEPOT:", DEPOT);
+</script>
+
+</body></html>
